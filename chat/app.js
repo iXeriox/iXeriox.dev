@@ -784,7 +784,8 @@ createApp({
                     recipientId: currentRoom.value,
                     content: `/join ${target}`,
                     userId: userId.value,
-                    clientMessageId: crypto.randomUUID()
+                    clientMessageId: crypto.randomUUID(),
+                    deliveryEpoch
                 }
             });
         }
@@ -800,6 +801,7 @@ createApp({
 
         const pendingAdminUpdates = new Map();
         let socket = null;
+        let deliveryEpoch = null;
         let typingTimeout = null;
         let discordPopup = null;
         let discordPopupTimer = null;
@@ -1100,7 +1102,8 @@ createApp({
                                     ""
                                 ),
                         clientMessageId:
-                            crypto.randomUUID()
+                            crypto.randomUUID(),
+                        deliveryEpoch
                     }
                 }
                 : {
@@ -1310,7 +1313,8 @@ createApp({
                 data: {
                     recipientId: currentRoom.value,
                     content: `/admin ${argumentsText}`,
-                    clientMessageId: crypto.randomUUID()
+                    clientMessageId: crypto.randomUUID(),
+                    deliveryEpoch
                 }
             });
 
@@ -2003,7 +2007,8 @@ createApp({
             socket.on("connect", () => {
                 console.log("[CHAT] Connected", socket.id);
 
-                connected.value = true;
+                deliveryEpoch = null;
+                connected.value = false;
                 connecting.value = false;
                 connectionError.value = "";
                 reconnectAttempt.value = 0;
@@ -2032,6 +2037,7 @@ createApp({
             });
             socket.on("disconnect", reason => {
                 cancelPendingAdminUpdates();
+                deliveryEpoch = null;
                 console.warn("[CHAT] Disconnected:", reason);
 
                 // Just reflect the dropped state here — socket.io is already
@@ -2069,6 +2075,8 @@ createApp({
                     return;
                 }
 
+                deliveryEpoch = data.deliveryEpoch ?? null;
+                connected.value = true;
                 rememberedSessionToken.value =
                     data.sessionToken ||
                     data.authToken ||
@@ -2860,7 +2868,8 @@ createApp({
                     recipientId: currentRoom.value,
                     content: text,
                     userId: userId.value,
-                    clientMessageId: crypto.randomUUID()
+                    clientMessageId: crypto.randomUUID(),
+                    deliveryEpoch
                 }
             });
 
