@@ -2019,6 +2019,9 @@ createApp({
                     username: username.value,
                     session: session.value,
                     sessionToken: rememberedSessionToken.value,
+                    // Proof of the Discord sign-in. The server checks it with Discord and then
+                    // sends back a sessionToken, which is used after a page reload.
+                    ...(discordIdentity.value?.token ? { discordToken: discordIdentity.value.token } : {}),
                 });
             });
             socket.on("changeUsername", data => {
@@ -2070,8 +2073,16 @@ createApp({
                     console.warn("[CHAT] Login rejected", data);
                     connected.value = false;
                     connecting.value = false;
-                    connectionError.value = "Login was rejected by the server.";
-                    cleanupSocket();
+                    // Back to the sign-in screen, with the reason (name taken, sign in again...).
+                    const reason = data.message || "Login was rejected by the server.";
+                    if (data.code === "LOGIN_UNAVAILABLE") {
+                        connectionError.value = reason;
+                        cleanupSocket();
+                        return;
+                    }
+                    rememberedSessionToken.value = null;
+                    logout();
+                    authError.value = reason;
                     return;
                 }
 
